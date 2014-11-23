@@ -13,7 +13,7 @@ Thus, building `clang` on cluster looks as follows:
 2. Download and build clang/llvm the way [stated in official documentation](http://llvm.org/docs/GettingStarted.html#getting-started-quickly-a-summary). Take into account the following:
   * Use release branches instead of trunks or download release sources archives and unpack them manually. We tested building Halide against [3.4.2 release](http://llvm.org/releases/download.html#3.4.2).
   * No any special configuration options are required. It is good practice to specify `--prefix /place/to/put/clang` option though to point to well-defined location, so that `/place/to/put/clang/bin` could be added to `PATH` environment variable.
-  * If using archived sources, please maintain a directory layout described in the documentation (`clang` goes under `llvm/tools` subdirectory and `compiler-rt` goes to `llvm/projects` llvm subdirectory.
+  * If using archived sources, please maintain directory layout described in the documentation (`clang` goes under `llvm/tools` subdirectory and `compiler-rt` goes to `llvm/projects` llvm subdirectory.
   * Please, limit the number of job slots for `make` command. `make -j8` goes pretty smooth.
   * To use thus built clang add `/place/to/put/clang/bin` to your `PATH`.
 

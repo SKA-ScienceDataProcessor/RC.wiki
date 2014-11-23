@@ -27,16 +27,8 @@ and
 
 from the same directory. Note we renamed `Halide` to `halide` here. This way it is made compatible with our current build infrastructure and with possible (desktop/future cluster) usage of Halide binary releases which unpacks to `halide` directory.
 
-Now go to `halide` directory and made the following edit: replace the
+Now go to `halide` directory and make it with the following:
 
-`CLANG ?= clang`
-
-string at the top (line 14 as for today) of the `Makefile`
-
-with
-
-`CLANG ?= clang --gcc-toolchain=/usr/local/Cluster-Apps/gcc/4.8.1`
+`make -j8 CLANG="clang --gcc-toolchain=/usr/local/Cluster-Apps/gcc/4.8.1"
 
 This is required when Halide is built on cluster because clang has bug/feature (for ages) preventing it from picking correct gcc environment.
-
-Now `make` (or even `make -j8`) would do the job.

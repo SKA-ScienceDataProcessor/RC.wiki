@@ -29,6 +29,6 @@ from the same directory. Note we renamed `Halide` to `halide` here. This way it 
 
 Now go to `halide` directory and make it with the following:
 
-`make -j8 CLANG="clang --gcc-toolchain=/usr/local/Cluster-Apps/gcc/4.8.1"
+`make -j8 CLANG="clang --gcc-toolchain=/usr/local/Cluster-Apps/gcc/4.8.1"`
 
 This is required when Halide is built on cluster because clang has bug/feature (for ages) preventing it from picking correct gcc environment.

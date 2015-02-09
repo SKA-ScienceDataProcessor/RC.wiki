@@ -15,6 +15,103 @@ have different (or worse subtly different) meaning.
    in GHC runtime.
 
 
+## Overview
+
+Documentation is structure as follows. In the first part we cover user API
+
+In second we detail how 
+
+
+
+## Actor
+
+Main building blocks of DNA program are actors and groups of
+actors. Actors are executed concurrently and usually on different
+cluster nodes. (Although not necessary, see `eval`). We have two types
+of actors (it's possible that we'll have to add more in the future)
+
+  1. Normal actors. It's computation which takes single input parameter and
+     produces single result.
+
+  2. Collector actor. It takes set of results from group of processes (out of
+     order!) and produces single output value.
+
+All actors own node on which it runs and set of nodes. They can spawn actors on
+local node and on any node it owns. 
+
+  FIXME: elaborate ownership semantics
+
+Connections between actors are specified during actor's creation.
+
+  FIXME: elaborate connection semantics
+
+All communicaions between actors are limited to:
+
+ * Receiving input parameter (parameters for collect actor) from parent
+   actor/other actor
+
+ * Receiving result from child processes
+
+ * Sending result 
+
+
+When we can distribute
+Note that single actors are have rank 0 in group of size 1. 
+
+  FIXME: error types and their handling.
+
+  FIXME: structure of actors
+
+
+### Spawning of actors
+
+For spawning actor/group of actors we need to allocate resources for them first.
+
+If we don't have enough resources allocation will fail.
+
+
+### Connecting actors
+
+We have quite a few number of primitives for connecting actors
+
+
+
+### Fault tolerance
+
+Failures in distributed computations are frequent enough that we have to handle
+them in meaningful manner.
+
+Generally we cannot do anything meaningful when actors fails and simply
+propagate error to actor which depend on result of failed actor.
+
+In some cases we could ignore few failures if we divide computation in large
+enough number of chunks. This is failout strategy. 
+
+
+Lastly we could in principle implement restart of 
+
+
+Another useful option is restarting failed computation. 
+
+
+
+
+
+
+## Internal implementation
+
+Every
+
+
+Actors are arranged in tree structure and 
+
+
+
+
+
+
+
+
 
 ## API
 

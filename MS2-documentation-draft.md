@@ -101,6 +101,25 @@ function which obtains actor's result from it state.
 
  * Mapper FIXME
 
+#### DNA functions
+
+Following functions do not fit into categories below and thus are listed here:
+
+```.haskell
+rank :: DNA Int
+```
+
+Obtain rank of process in group. Every process in group of size `N` assigned
+rank from `0` to `N-1`. Single processes have rank `0`.
+
+```.haskell
+groupSize :: DNA Int
+```
+
+Obtain size of group of processes. For single processes it's `1`.
+
+
+
 
 -------------------------------------------------------------------------------
 
@@ -330,38 +349,75 @@ FIXME:
 
 -------------------------------------------------------------------------------
 
-### Connecting actorss
+### Connecting actors
 
-Each actor must be connected to exactly one
+Each actor must be connected to exactly one destination and consequently could
+only receive input from singe source. connection actor twice will result in
+runtime error.
 
-We have only one function to connecting output of one actor to input of another
-one: `connect`
 
-```
+```.haskell
 connect :: Serializable b ⇒ Shell a (tag b) → Shell (tag b) c → DNA ()
 ```
 
-Type signature tells us that we can only connect actors with matching types of
-input and output.
+Only function for connecting output of one actor to input of another one. Type
+signature tells us that we can only connect actors with matching types of input
+and output. 
 
-```
+
+```.haskell
 broadcast :: Shell (Scatter a) b → Shell (Val a) b
 ```
+Convert shell which receives set of value to shell which receives single
+value. Same value will be broadcasted to all actors in group.
 
+
+```.haskell
+broadcastParamSlice
+    :: Serializable a
+    ⇒ (Int → [a])
+	→ Shell (Scatter a) b
+	→ DNA ()
 ```
-broadcastParamSlice :: Serializable a
-                    ⇒ (Int → [a]) → Shell (Scatter a) b →  DNA ()
+Send parameters to group of actors. First parameter is function which produces
+list of requested length. Items from this list are sent to actors in group.
+
+
+#### Promises
+
+Data type `Promise` describe result of actor's computation which is not yet
+received.
+
+```.haskell
+await :: Serializable a ⇒ Promise a → DNA a
 ```
 
+`await` could be used to obtain result from promise. If actor didn't sent result
+yet it will bloc until result arrives.
 
-FIXME: `Promise` `delay` `await`
+```.haskell
+delay :: Serializable b ⇒ Location → Shell a (Val b) → DNA (Promise b)
+```
 
-FIXME: `Group` `delayGroup` `gather/gatherM`
-
-`broadcast` is used to broadcast value to the all actors in the shell
+`delay` allows to obtain promise from shell. This amounts to connecting actor.
 
 
-`Promise` and `delay` `await` are used to obtain results of computation from an actor
+#### Promises for groups
 
-`Group` and `gather/gatherM` are used to collect data from group of actors.
-Analogous to groups
+Similar data type and functions exist for groups of actors. `Group` corresponds
+to `Promise` 
+
+
+```.haskell
+gather  :: Serializable a ⇒ Group a → (b → a → b) → b → DNA b
+gatherM :: Serializable a ⇒ Group a → (b → a → DNA b) → b → DNA b
+```
+
+Obtains results from group of actors by folding results
+
+
+
+```.haskell
+delayGroup :: Serializable b ⇒ Shell a (Grp b) → DNA (Group b)
+```
+Similar to `delay` but for group of actors.

@@ -250,7 +250,7 @@ the same CH process and no new processes are spawned. Other functions involve
 spawning actors on remote nodes.
 
 
-```
+```.haskell
 startActor :: (Serializable a, Serializable b)
            ⇒ Resources
            → Closure (Actor a b)
@@ -259,7 +259,7 @@ startActor :: (Serializable a, Serializable b)
 Starts single actor on remote node and return handle to running actor.
 
 
-```
+```.haskell
 startCollector :: (Serializable a, Serializable b)
                ⇒ Resources
                → Closure (CollectActor a b)
@@ -268,7 +268,7 @@ startCollector :: (Serializable a, Serializable b)
 Same as `startActor` but starts collector actor
 
 
-```
+```.haskell
 startGroup :: (Serializable a, Serializable b)
            ⇒ [Resources]
            → GroupType
@@ -279,7 +279,7 @@ Start group of processes. First is list resources for each actor in
 group. `GroupType` parameter describes how failures should be treated.
 
 
-```
+```.haskell
 startGroupN
     :: (Serializable a, Serializable b)
     ⇒ [Resources] -- ^ Resources for actors
@@ -293,7 +293,7 @@ Similar to group about but allows to schedule more actors than available
 resources. Number of actors is given by third parameter. Note that same input
 will be send to all actors in group as evidenced by input tag of `Shell`.
 
-```
+```.haskell
 startCollectorGroup
     :: (Serializable a, Serializable b)
     ⇒ [Resources]
@@ -305,7 +305,7 @@ Same as `startGroup` but for collector actors. All actors in group will receive
 same set of messages.
 
 
-```
+```.haskell
 startCollectorGroupMR
     :: (Serializable a, Serializable b)
     ⇒ [Resources]
@@ -316,7 +316,7 @@ startCollectorGroupMR
 
 FIXME:
 
-```
+```.haskell
 startMappers
     :: (Serializable a, Serializable b)
     ⇒ [Resources]

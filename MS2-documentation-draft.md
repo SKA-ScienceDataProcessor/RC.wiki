@@ -1,6 +1,4 @@
 
-
-
 ## DSL overview
 
 It's embedded monadic DSL which makes use of cloud haskell
@@ -55,26 +53,36 @@ All public API is exported from `DNA` module.
 
 ### Actor definition
 
-DSL have several types for actors. Data types could be separated into two
-groups. One is abstract actors which describes what actor do but doesn't
-correspond to running process. They're described below. Other are shell
-processes which describe running actors and described in next section
+Data types which describe actors could be divided in two groups. First is data
+types which describe what actor do and another one is handle for running
+actor. Latter is described in another section.
 
-We have several types for actors:
+We have following data types for actors with different behavior. All have two
+type parameters. First is type of input messages and second is type of output
+message. Every actor have corresponding smart constructor which is only way to
+create instance of data type.
+
+List of actors below:
 
  * `Actor` — This is simplest actor. It receives single value and produces
  single value. Corresponding smart constructor is
 
-```
+```.haskell
 actor :: (Serializable a, Serializable b)
       => (a -> DNA b)
       -> Actor a b
 ```
 
- * `CollectActor` — This one receive group of messages and produces single
-   message. It's just a fold.
+As it could be seen from type signature of `actor` it's just an effectful
+function which receives parameter and computes another value possibly doing
+something else in process.
 
-```
+
+ * `CollectActor` — This one receive group of messages and produces single
+   message. It's just a fold which allows to produce aggregate value from
+   unordered set of messages.
+
+```.haskell
 collectActor
     :: (Serializable a, Serializable b, Serializable s)
     => (s -> a -> DNA s)
@@ -84,11 +92,21 @@ collectActor
 
 ```
 
+This is more complicated function. It takes three parameters. First is step
+function. It takes current state, incoming message and produces new actor's
+state. It's invoked when next message arrives. Second parameter allows to obtain
+initial actor's state. It's invoked once at actor's start. Last parameter is
+function which obtains actor's result from it state.
+
  * Mapper FIXME
 
 
 
 ### Resource acquisition
+
+To actually spawn actor/group of actors we need to allocate resources (cluster
+nodes) first. Functions and data types for doing that are described in this
+section. 
 
 Following functions could be used for getting resources needed for spawning
 actor/group of actors. Basic data type for it is `Resource`. It's opaque token
@@ -96,13 +114,60 @@ which represent resources needed for spawning actors.
 
 #### Data types
 
-`Res` data type FIXME
+* `Resource` is opaque handle to resources for single actor. This data type
+  could only be obtained by calling `select`/`selectMany` functions. Also
+  resource should be used exactly once. Any attempt to use it twice will result
+  in error. Sadly there's no way disallow such situations statically.
 
-`NNodes` FIXME
+* `Res` describes how many nodes we want to allocate either to single actor
+  process or to the group of processes as whole.
 
-`Location`
+```.haskell
+data Res
+    = N    Int
+    | Frac Double
+```
+Constructor `N` means that we request exactly `n` nodes and `Frac` means that we
+request fraction of total pool of free nodes. 
+
+* `ResGroup` describes how to divide allocated nodes between worker processes.
+
+```.haskell
+data ResGroup
+    = NWorkers Int
+    | NNodes   Int
+```
+
+`NWorkers` means that we want to divide nodes evenly between `n` actors.
+`NNodes` means that we want allocate no less that `n` nodes for each actors. In
+latter case DSL will allocate resources for as many actors as possible given constraints.
+
+* `Location` describes where actor should spawned. On `Local` means that actor
+will be spawned on same node. `Remote` means that actor will spawned on some
+other node
+
+```.haskell
+data Location = Remote
+              | Local
+```
+
+* `GroupType` describes how failures in group of processes are treated.
+`Normal` means that if single process in group fails it treated as if whole
+group failed. And `Failout` means that result of failed process will be silently
+discarded.
+
+```.haskell
+data GroupType
+    = Normal
+    | Failout
+```
+
+
 
 #### Functions
+
+These fuinc
+
 
 ```
 select

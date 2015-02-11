@@ -50,6 +50,7 @@ FIXME: describe failout
 
 All public API is exported from `DNA` module.
 
+-------------------------------------------------------------------------------
 
 ### Actor definition
 
@@ -101,6 +102,7 @@ function which obtains actor's result from it state.
  * Mapper FIXME
 
 
+-------------------------------------------------------------------------------
 
 ### Resource acquisition
 
@@ -200,39 +202,45 @@ And this one requests resources for group of actors. Also if you need to
 allocate resources for group of actors you should use `selectMany`. 
 
 
+-------------------------------------------------------------------------------
 
 ### Shell actors
 
-When we spawn actor we get handle to the running actor. It's called `Shell`. It
-has two type parameters which describe what kind of data actor receives or
-produces. For example:
+When we spawn actor or group of actors we get handle to the running actor. It's
+called `Shell`. Note that we treat actors and groups of actors uniformly here.
+`Shell` data type has two type parameters which describe what kind of data actor
+receives or produces. For example:
 
   `Shell (InputTag a) (OutputTag b)`
 
-It means that shell receives message(s) of type `a` and produce message(s) of type
-`b`.
+Also both input and output types have tags which describe how many messages data
+type produces and how this actor could be connected with others.  It means that
+shell receives message(s) of type `a` and produce message(s) of type
+`b`. Following tags are supported:
 
-FIXME: tags!
+* `Val` means that actor receives/produces single value.
+
+* `Grp` means that actor receives/produces unordered group of values.
+
+* `Scatter` only appears as input tag. It means that we may want to scatter
+  value to set of running actors
+
+* `MR` - FIXME
 
 
- * `Val`
- * `Grp`
- * `Scatter`
- * `MR`
 
+### Spawning actors
 
-### Spawning actors and shell processes
+We may want to execute actor without creating separate CH process:
 
-We may want to execute actor without creating separate CH process
-
-```
+```.haskell
 eval :: (Serializable a, Serializable b)
-     => Actor a b
+     ⇒ Actor a b
      → a
      → DNA b
 
 evalClosure :: (Serializable a, Serializable b)
-            => Closure (Actor a b)
+            ⇒ Closure (Actor a b)
             → a
             → DNA b
 ```
@@ -244,39 +252,37 @@ spawning actors on remote nodes.
 
 ```
 startActor :: (Serializable a, Serializable b)
-           => Resources → Closure (Actor a b) → DNA (Shell (Val a) (Val b))
+           ⇒ Resources
+           → Closure (Actor a b)
+		   → DNA (Shell (Val a) (Val b))
 ```
-
 Starts single actor on remote node and return handle to running actor.
 
 
 ```
 startCollector :: (Serializable a, Serializable b)
-               => Resources
+               ⇒ Resources
                → Closure (CollectActor a b)
                → DNA (Shell (Grp a) (Val b))
 ```
-
 Same as `startActor` but starts collector actor
 
 
 ```
 startGroup :: (Serializable a, Serializable b)
-           => [Resources]
+           ⇒ [Resources]
            → GroupType
            → Closure (Actor a b)
            → DNA (Shell (Scatter a) (Grp b))
 ```
-
 Start group of processes. First is list resources for each actor in
-group. Second parameter describes how failures should be treated.
-`Normal` means if single actors crashes whole group is terminated.
-'Failout` means that if actor crashes group will proceed.
+group. `GroupType` parameter describes how failures should be treated.
+
 
 ```
 startGroupN
     :: (Serializable a, Serializable b)
-    => [Resources] -- ^ Resources for actors
+    ⇒ [Resources] -- ^ Resources for actors
     → GroupType   -- ^ How individual failures should be handled
     → Int         -- ^ Number of tasks to run
     → Closure (Actor a b)
@@ -284,24 +290,25 @@ startGroupN
 ```
 
 Similar to group about but allows to schedule more actors than available
-resources. Number of actors is given by third parameter.
+resources. Number of actors is given by third parameter. Note that same input
+will be send to all actors in group as evidenced by input tag of `Shell`.
 
 ```
 startCollectorGroup
     :: (Serializable a, Serializable b)
-    => [Resources]
+    ⇒ [Resources]
     → GroupType
     → Closure (CollectActor a b)
     → DNA (Shell (Grp a) (Grp b))
 ```
-
 Same as `startGroup` but for collector actors. All actors in group will receive
-same input.
+same set of messages.
+
 
 ```
 startCollectorGroupMR
     :: (Serializable a, Serializable b)
-    => [Resources]
+    ⇒ [Resources]
     → GroupType
     → Closure (CollectActor a b)
     → DNA (Shell (MR a) (Grp b))
@@ -312,7 +319,7 @@ FIXME:
 ```
 startMappers
     :: (Serializable a, Serializable b)
-    => [Resources]
+    ⇒ [Resources]
     → GroupType
     → Closure (Mapper a b)
     → DNA (Shell (Scatter a) (MR b))
@@ -321,9 +328,9 @@ startMappers
 FIXME:
 
 
+-------------------------------------------------------------------------------
 
-
-### Connecting acts
+### Connecting actorss
 
 Each actor must be connected to exactly one
 
@@ -331,7 +338,7 @@ We have only one function to connecting output of one actor to input of another
 one: `connect`
 
 ```
-connect :: Serializable b => Shell a (tag b) → Shell (tag b) c → DNA ()
+connect :: Serializable b ⇒ Shell a (tag b) → Shell (tag b) c → DNA ()
 ```
 
 Type signature tells us that we can only connect actors with matching types of
@@ -343,7 +350,7 @@ broadcast :: Shell (Scatter a) b → Shell (Val a) b
 
 ```
 broadcastParamSlice :: Serializable a
-                    => (Int → [a]) → Shell (Scatter a) b →  DNA ()
+                    ⇒ (Int → [a]) → Shell (Scatter a) b →  DNA ()
 ```
 
 

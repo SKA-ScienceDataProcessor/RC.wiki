@@ -69,8 +69,8 @@ List of actors below:
 
 ```.haskell
 actor :: (Serializable a, Serializable b)
-      => (a -> DNA b)
-      -> Actor a b
+      => (a → DNA b)
+      → Actor a b
 ```
 
 As it could be seen from type signature of `actor` it's just an effectful
@@ -85,10 +85,10 @@ something else in process.
 ```.haskell
 collectActor
     :: (Serializable a, Serializable b, Serializable s)
-    => (s -> a -> DNA s)
-    -> DNA s
-    -> (s -> DNA b)
-    -> CollectActor a b
+    => (s → a → DNA s)
+    → DNA s
+    → (s → DNA b)
+    → CollectActor a b
 
 ```
 
@@ -143,8 +143,8 @@ data ResGroup
 latter case DSL will allocate resources for as many actors as possible given constraints.
 
 * `Location` describes where actor should spawned. On `Local` means that actor
-will be spawned on same node. `Remote` means that actor will spawned on some
-other node
+  will be spawned on same node. `Remote` means that actor will spawned on some
+  other node
 
 ```.haskell
 data Location = Remote
@@ -152,9 +152,9 @@ data Location = Remote
 ```
 
 * `GroupType` describes how failures in group of processes are treated.
-`Normal` means that if single process in group fails it treated as if whole
-group failed. And `Failout` means that result of failed process will be silently
-discarded.
+  `Normal` means that if single process in group fails it treated as if whole
+  group failed. And `Failout` means that result of failed process will be
+  silently discarded.
 
 ```.haskell
 data GroupType
@@ -162,34 +162,43 @@ data GroupType
     | Failout
 ```
 
+* `GrpFlags` is data type for passing additional flags to
+  `selectMany`. Currently only supported flag is `UseLocal` which means that we
+  want to include local node into list of allocated nodes.
+
+```.haskell
+data GrpFlag
+    = UseLocal
+```
 
 
 #### Functions
 
-These fuinc
+These functions are only means of getting `Resource` which is required for
+spawning actors. If it's not possible to allocate requested resources fatal
+error will be raised and actor will be terminated. Meaning of parameters is
+explained in section above.
 
 
-```
+```.haskell
 select
     :: Location
-    -> Res
-    -> DNA Resources
+    → Res
+    → DNA Resources
 ```
-It returns resource for single actor. First parameter tells whether actor should
-be executed on same node as parent actor. If actor is executed locally
-(`Local`) it will execute on same node as parent.
+It requests resource for single actor.
 
-
-```
+```.haskell
 selectMany
     :: Res
-    -> ResGroup
-    -> [GrpFlag]
-    -> DNA [Resources]
+    → ResGroup
+    → [GrpFlag]
+    → DNA [Resources]
 ```
 
-First parameter tells how much nodes do we request. Second is how nodes should
-be distributed between child actors. Third is list of flags
+And this one requests resources for group of actors. Also if you need to
+allocate resources for group of actors you should use `selectMany`. 
+
 
 
 ### Shell actors
@@ -219,13 +228,13 @@ We may want to execute actor without creating separate CH process
 ```
 eval :: (Serializable a, Serializable b)
      => Actor a b
-     -> a
-     -> DNA b
+     → a
+     → DNA b
 
 evalClosure :: (Serializable a, Serializable b)
             => Closure (Actor a b)
-            -> a
-            -> DNA b
+            → a
+            → DNA b
 ```
 
 Eval and evalClosure are simplest form of actor execution. Actor is executed in
@@ -235,7 +244,7 @@ spawning actors on remote nodes.
 
 ```
 startActor :: (Serializable a, Serializable b)
-           => Resources -> Closure (Actor a b) -> DNA (Shell (Val a) (Val b))
+           => Resources → Closure (Actor a b) → DNA (Shell (Val a) (Val b))
 ```
 
 Starts single actor on remote node and return handle to running actor.
@@ -244,8 +253,8 @@ Starts single actor on remote node and return handle to running actor.
 ```
 startCollector :: (Serializable a, Serializable b)
                => Resources
-               -> Closure (CollectActor a b)
-               -> DNA (Shell (Grp a) (Val b))
+               → Closure (CollectActor a b)
+               → DNA (Shell (Grp a) (Val b))
 ```
 
 Same as `startActor` but starts collector actor
@@ -254,9 +263,9 @@ Same as `startActor` but starts collector actor
 ```
 startGroup :: (Serializable a, Serializable b)
            => [Resources]
-           -> GroupType
-           -> Closure (Actor a b)
-           -> DNA (Shell (Scatter a) (Grp b))
+           → GroupType
+           → Closure (Actor a b)
+           → DNA (Shell (Scatter a) (Grp b))
 ```
 
 Start group of processes. First is list resources for each actor in
@@ -268,10 +277,10 @@ group. Second parameter describes how failures should be treated.
 startGroupN
     :: (Serializable a, Serializable b)
     => [Resources] -- ^ Resources for actors
-    -> GroupType   -- ^ How individual failures should be handled
-    -> Int         -- ^ Number of tasks to run
-    -> Closure (Actor a b)
-    -> DNA (Shell (Val a) (Grp b))
+    → GroupType   -- ^ How individual failures should be handled
+    → Int         -- ^ Number of tasks to run
+    → Closure (Actor a b)
+    → DNA (Shell (Val a) (Grp b))
 ```
 
 Similar to group about but allows to schedule more actors than available
@@ -281,9 +290,9 @@ resources. Number of actors is given by third parameter.
 startCollectorGroup
     :: (Serializable a, Serializable b)
     => [Resources]
-    -> GroupType
-    -> Closure (CollectActor a b)
-    -> DNA (Shell (Grp a) (Grp b))
+    → GroupType
+    → Closure (CollectActor a b)
+    → DNA (Shell (Grp a) (Grp b))
 ```
 
 Same as `startGroup` but for collector actors. All actors in group will receive
@@ -293,9 +302,9 @@ same input.
 startCollectorGroupMR
     :: (Serializable a, Serializable b)
     => [Resources]
-    -> GroupType
-    -> Closure (CollectActor a b)
-    -> DNA (Shell (MR a) (Grp b))
+    → GroupType
+    → Closure (CollectActor a b)
+    → DNA (Shell (MR a) (Grp b))
 ```
 
 FIXME:
@@ -304,9 +313,9 @@ FIXME:
 startMappers
     :: (Serializable a, Serializable b)
     => [Resources]
-    -> GroupType
-    -> Closure (Mapper a b)
-    -> DNA (Shell (Scatter a) (MR b))
+    → GroupType
+    → Closure (Mapper a b)
+    → DNA (Shell (Scatter a) (MR b))
 ```
 
 FIXME:
@@ -322,19 +331,19 @@ We have only one function to connecting output of one actor to input of another
 one: `connect`
 
 ```
-connect :: Serializable b => Shell a (tag b) -> Shell (tag b) c -> DNA ()
+connect :: Serializable b => Shell a (tag b) → Shell (tag b) c → DNA ()
 ```
 
 Type signature tells us that we can only connect actors with matching types of
 input and output.
 
 ```
-broadcast :: Shell (Scatter a) b -> Shell (Val a) b
+broadcast :: Shell (Scatter a) b → Shell (Val a) b
 ```
 
 ```
 broadcastParamSlice :: Serializable a
-                    => (Int -> [a]) -> Shell (Scatter a) b -> DNA ()
+                    => (Int → [a]) → Shell (Scatter a) b →  DNA ()
 ```
 
 

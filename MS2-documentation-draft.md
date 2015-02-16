@@ -1,48 +1,49 @@
 
 ## DSL overview
 
-It's embedded monadic DSL which makes use of cloud haskell
-
-All actions are embedded
+It's embedded monadic DSL which is based on cloud haskell
 
 
 ## Actor
 
-Main execution unit of a program is a actor. They don't share any data and can
-only communicate by sending messages. Message passing is restricted too. Actor
-can only receive data from another actor as input parameters or results of child
-actors. Sending data is restricted too. Actor can only send input parameters to
-child actors or send result of computation to its destination.
+DNA program is composed from actors. DNA provides means for scheduling, spawning,
+and connecting actors into dataflow graph. Actors are executed concurrently and
+don't share state and only can communicate by passing messages which is severely
+restricted.
 
-Actors have no knowledge how they're connected.
+Actors could receive one or many input parameters of the same type and produce
+one or set of results. They no knowledge from where input parameters come and
+where result will be sent.
 
-FIXME: describe dataflow net
+Actors are allowed to spawn child actors. They can send input parameters to
+child actors, receive their results and connect child actors. This means that
+results of one actor will be sent as input parameters to another one.
+No other ways of communication between actors exists.
 
+Another important feature of DSL is actors' groups. It's possible to start
+several actors which will do same thing except maybe for the input
+parameters. Every actor in group have rank from 0 to `N-1`. From programmer's
+perspective group of actors is treated as single actor which runs on several
+nodes simultaneously.
 
-
-Scheduling and resource (cluster nodes) allocation works in following way. Each
-actor exclusively owns set of nodes which it could use to spawn child actors.
-When child finishes execution normally or abnormally its resources are returned
-to parent actor's pool of free nodes and could be reused.
-
-FIXME: note resource race
+DNA also handling scheduling of resources (cluster nodes) for actors'
+execution. Following simple algorithm is used. Each actor exclusively owns set
+of nodes which it could use to spawn child actors. When child finishes
+execution normally or abnormally its resources are returned to parent actor's
+pool of free nodes and could be reused.
 
 
 We must account for the fact that every actor could fail either because of
 programming error or because of hardware failure. Such failures must be
 detected. In general case we cannot do anything sensible and so we have to
-simply propagate error to actors which depends on it.
+simply propagate error to actors which depends on failed actor. Also when actor
+crashes for any reason all child processes as terminated as well. This approach
+is obviously problematic for achieving fault tolerance since we always have
+single point of failure.
 
-In case of failure all child actors are immediately terminated. This approach is
-obviously problematic for achieving fault tolerance since we always have single
-point of failure.
-
-Notification is also sent to destination of actor. Since they won't receive data
-from failed actor they unable to continue and thus should be terminated.
-
-FIXME: describe failout
-
-
+There's however special case where we can do something sensible. If single actor
+in large group fails in some cases we can ignore this failure and simply discard
+its result. This is failout model. 
 
 
 

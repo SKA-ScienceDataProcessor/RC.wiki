@@ -43,15 +43,15 @@ single point of failure.
 
 There's however special case where we can do something sensible. If single actor
 in large group fails in some cases we can ignore this failure and simply discard
-its result. This is failout model. 
+its result. This is failout model.
 
 
+-------------------------------------------------------------------------------
 
 ## API
 
 All public API is exported from `DNA` module.
 
--------------------------------------------------------------------------------
 
 ### Actor definition
 
@@ -64,14 +64,14 @@ type parameters. First is type of input messages and second is type of output
 message. Every actor have corresponding smart constructor which is only way to
 create instance of data type.
 
-List of actors below:
+All data types and smart constructors for actors are listed below:
 
  * `Actor` — This is simplest actor. It receives single value and produces
  single value. Corresponding smart constructor is
 
 ```.haskell
 actor :: (Serializable a, Serializable b)
-      => (a → DNA b)
+      ⇒ (a → DNA b)
       → Actor a b
 ```
 
@@ -87,7 +87,7 @@ something else in process.
 ```.haskell
 collectActor
     :: (Serializable a, Serializable b, Serializable s)
-    => (s → a → DNA s)
+    ⇒ (s → a → DNA s)
     → DNA s
     → (s → DNA b)
     → CollectActor a b
@@ -100,7 +100,24 @@ state. It's invoked when next message arrives. Second parameter allows to obtain
 initial actor's state. It's invoked once at actor's start. Last parameter is
 function which obtains actor's result from it state.
 
- * Mapper FIXME
+ * `Mapper` - this actor receives single input messages and generates set of
+   output messages.
+
+```.haskell
+mapper :: (Serializable a, Serializable b, Serializable s)
+       ⇒ (a → DNA s)
+       → (s → DNA (Maybe (s, b)))
+       → (Int → b → Int)
+       → Mapper a b
+mapper = Mapper
+```
+
+First parameter converts input value to the internal state. Second one produces
+output value and new state given old one. Last one select where to send result
+value. It's function which takes total number of possible destinations, output
+value and produces index of destination to which result will be sent.
+
+
 
 #### DNA functions
 
@@ -128,7 +145,7 @@ Obtain size of group of processes. For single processes it's `1`.
 
 To actually spawn actor/group of actors we need to allocate resources (cluster
 nodes) first. Functions and data types for doing that are described in this
-section. 
+section.
 
 Following functions could be used for getting resources needed for spawning
 actor/group of actors. Basic data type for it is `Resource`. It's opaque token
@@ -150,7 +167,7 @@ data Res
     | Frac Double
 ```
 Constructor `N` means that we request exactly `n` nodes and `Frac` means that we
-request fraction of total pool of free nodes. 
+request fraction of total pool of free nodes and should lie in (0,1] range.
 
 * `ResGroup` describes how to divide allocated nodes between worker processes.
 
@@ -164,9 +181,9 @@ data ResGroup
 `NNodes` means that we want allocate no less that `n` nodes for each actors. In
 latter case DSL will allocate resources for as many actors as possible given constraints.
 
-* `Location` describes where actor should spawned. On `Local` means that actor
-  will be spawned on same node. `Remote` means that actor will spawned on some
-  other node
+* `Location` describes where actor should be spawned. On `Local` means that
+  actor will be spawned on same node. `Remote` means that actor will spawned on
+  some other node
 
 ```.haskell
 data Location = Remote
@@ -219,7 +236,7 @@ selectMany
 ```
 
 And this one requests resources for group of actors. Also if you need to
-allocate resources for group of actors you should use `selectMany`. 
+allocate resources for group of actors you should use `selectMany`.
 
 
 -------------------------------------------------------------------------------
@@ -245,7 +262,8 @@ shell receives message(s) of type `a` and produce message(s) of type
 * `Scatter` only appears as input tag. It means that we may want to scatter
   value to set of running actors
 
-* `MR` - FIXME
+* `MR` - is another communication protocol for producing set of values which is
+  used for map-reduce hence the name.
 
 
 
@@ -302,9 +320,9 @@ group. `GroupType` parameter describes how failures should be treated.
 ```.haskell
 startGroupN
     :: (Serializable a, Serializable b)
-    ⇒ [Resources] -- ^ Resources for actors
-    → GroupType   -- ^ How individual failures should be handled
-    → Int         -- ^ Number of tasks to run
+    ⇒ [Resources]
+    → GroupType
+    → Int
     → Closure (Actor a b)
     → DNA (Shell (Val a) (Grp b))
 ```
@@ -324,6 +342,16 @@ startCollectorGroup
 Same as `startGroup` but for collector actors. All actors in group will receive
 same set of messages.
 
+```.haskell
+startMappers
+    :: (Serializable a, Serializable b)
+    ⇒ [Resources]
+    → GroupType
+    → Closure (Mapper a b)
+    → DNA (Shell (Scatter a) (MR b))
+```
+
+Start mappers for the map-reduce. Parameters have usual meaning.
 
 ```.haskell
 startCollectorGroupMR
@@ -334,18 +362,8 @@ startCollectorGroupMR
     → DNA (Shell (MR a) (Grp b))
 ```
 
-FIXME:
+Start collector processes as reducers. Parameters have usual meaning.
 
-```.haskell
-startMappers
-    :: (Serializable a, Serializable b)
-    ⇒ [Resources]
-    → GroupType
-    → Closure (Mapper a b)
-    → DNA (Shell (Scatter a) (MR b))
-```
-
-FIXME:
 
 
 -------------------------------------------------------------------------------
@@ -363,7 +381,7 @@ connect :: Serializable b ⇒ Shell a (tag b) → Shell (tag b) c → DNA ()
 
 Only function for connecting output of one actor to input of another one. Type
 signature tells us that we can only connect actors with matching types of input
-and output. 
+and output.
 
 
 ```.haskell
@@ -406,7 +424,7 @@ delay :: Serializable b ⇒ Location → Shell a (Val b) → DNA (Promise b)
 #### Promises for groups
 
 Similar data type and functions exist for groups of actors. `Group` corresponds
-to `Promise` 
+to `Promise`
 
 
 ```.haskell

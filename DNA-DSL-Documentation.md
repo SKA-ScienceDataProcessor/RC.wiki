@@ -1,12 +1,14 @@
 
-## DNA DSL overview
+## Summary
 
 DNA is a data flow DSL aimed at expressing data movement and initiation of computational kernels for numerical calculations descriptively, using an "actor/channel" paradigm.
 
 DNA is presently implemented as an embedded monadic DSL which is based using Cloud Haskell
 
 
-## Actor
+This document describes the structure of the language at a high level, then specifications and use cases of the primitives are described.  Examples are included at several points.
+
+## DNA - high level structure
 
 ### Definition of an abstract data flow graph in DNA
 

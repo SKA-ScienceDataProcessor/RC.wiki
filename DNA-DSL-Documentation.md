@@ -1,37 +1,42 @@
 
-## DSL overview
+## DNA DSL overview
 
-It's embedded monadic DSL which is based on cloud haskell
+DNA is a data flow DSL aimed at expressing data movement and initiation of computational kernels for numerical calculations descriptively, using an "actor/channel" paradigm.
+
+DNA is presently implemented as an embedded monadic DSL which is based using Cloud Haskell
 
 
 ## Actor
 
-DNA program is composed from actors. DNA provides means for scheduling, spawning,
-and connecting actors into dataflow graph. Actors are executed concurrently and
-don't share state and only can communicate by passing messages which is severely
-restricted.
+### Definition of an abstract data flow graph in DNA
 
-Actors could receive one or many input parameters of the same type and produce
+DNA programs are composed of actors and channels. DNA provides means for defining an abstract data flow graph using programming language primitives. 
+
+Actors are executed concurrently, don't share state and can only communicate using a restricted message passing scheme.
+
+Actors can receive one or many (XXX parameters form an ordered list - do you mean the list can have more than one element or do mean a message can be sent more than once? I hope both.) input (XXX is this upon spawning?) parameters of the same type and produce
 one or set of results. They no knowledge from where input parameters come and
 where result will be sent.
 
-Actors are allowed to spawn child actors. They can send input parameters to
-child actors, receive their results and connect child actors. This means that
+To form a data flow graph, Actors spawn child actors. They can send input parameters to
+child actors, receive (XXX any actor can receive) their results and join (XXX define this?) child actors. This means that
 results of one actor will be sent as input parameters to another one.
 No other ways of communication between actors exists.
 
-Another important feature of DSL is actors' groups. It's possible to start
-several actors which will do same thing except maybe for the input
-parameters. Every actor in group have rank from 0 to `N-1`. From programmer's
-perspective group of actors is treated as single actor which runs on several
-nodes simultaneously.
+Another important feature of DNA are groups of actors. It's possible to start
+several actors which will do same thing except using different input
+parameters. Every actor in group has a rank from 0 to `N-1`. Conceptually a group of actors is treated as single actor which runs on several
+execution elements simultaneously.
 
-DNA also handling scheduling of resources (cluster nodes) for actors'
-execution. Following simple algorithm is used. Each actor exclusively owns set
-of nodes which it could use to spawn child actors. When child finishes
+### Scheduling a data flow program for execution.
+
+Scheduling, spawning generating a runtime data flow graph is handled separately. A central concept is the cluster architecture descriptor which describes resources available to the program.
+
+Following simple algorithm is used. A control actor starts each program.  This actor assigns to actor that will be running resources exclusively owned by that actor, which it can use to spawn child actors. When child finishes
 execution normally or abnormally its resources are returned to parent actor's
-pool of free nodes and could be reused.
+pool of free resources and can be reused.
 
+### High Availability
 
 We must account for the fact that every actor could fail either because of
 programming error or because of hardware failure. Such failures must be

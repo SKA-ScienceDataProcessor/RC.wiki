@@ -1,23 +1,21 @@
 
 ## Summary
 
-DNA is a data flow DSL aimed at expressing data movement and initiation of computational kernels for numerical calculations descriptively, using an "actor/channel" paradigm.
+DNA is a data flow DSL aimed at expressing data movement and initiation of computational kernels for numerical calculations descriptively, using an "actor/channel" paradigm.  Like many current efforts is separates definition from execution strategy. It targets data intensive high performance computing applications and can be used with hierarchical cluster scheduling techniques. It has infrastructure for detailed profiling and can provides high availability and recovery for certain types of failures.
 
 DNA is presently implemented as an embedded monadic DSL which is based using Cloud Haskell
-
 
 This document describes the structure of the language at a high level, then specifications and use cases of the primitives are described.  Examples are included at several points.
 
 ## DNA - high level structure
 
-### Definition of an abstract data flow graph in DNA
+### Definition of abstract data flow graphs in DNA
 
 DNA programs are composed of actors and channels. DNA provides means for defining an abstract data flow graph using programming language primitives. 
 
 Actors are executed concurrently, don't share state and can only communicate using a restricted message passing scheme.
 
-Actors can receive one or many (XXX parameters form an ordered list - do you mean the list can have more than one element or do mean a message can be sent more than once? I hope both.) input (XXX is this upon spawning?) parameters of the same type and produce
-one or set of results. They no knowledge from where input parameters come and
+Actors can receive one or many (XXX parameters form an ordered list - do you mean the list can have more than one element or do mean a message can be sent more than once? I hope both.) input (XXX is this upon spawning?) parameters of the same type and produce one or set of results. They no knowledge from where input parameters come and
 where result will be sent.
 
 To form a data flow graph, Actors spawn child actors. They can send input parameters to
@@ -25,12 +23,11 @@ child actors, receive (XXX any actor can receive) their results and join (XXX de
 results of one actor will be sent as input parameters to another one.
 No other ways of communication between actors exists.
 
-Another important feature of DNA are groups of actors. It's possible to start
-several actors which will do same thing except using different input
-parameters. Every actor in group has a rank from 0 to `N-1`. Conceptually a group of actors is treated as single actor which runs on several
-execution elements simultaneously.
+DNA offers 'groups' of actors. It's possible to start several actors which will do same thing except using different input parameters. Every actor in group has a rank from 0 to `N-1`. Conceptually a group of actors is treated as single actor which runs on several execution elements simultaneously.
 
-### Scheduling a data flow program for execution.
+XXX Example - Dot product
+
+### Scheduling data flow programs for execution.
 
 Scheduling, spawning generating a runtime data flow graph is handled separately. A central concept is the cluster architecture descriptor which describes resources available to the program.
 
@@ -52,10 +49,20 @@ There's however special case where we can do something sensible. If single actor
 in large group fails in some cases we can ignore this failure and simply discard
 its result. This is failout model.
 
+XXX Example - failout, re-discovery of intermediate collector
+
+### Profiling
+
+Requirements 
+
+Description
+
+Example
+
 
 -------------------------------------------------------------------------------
 
-## API
+## Specification
 
 All public API is exported from `DNA` module.
 
@@ -247,6 +254,10 @@ allocate resources for group of actors you should use `selectMany`.
 
 
 -------------------------------------------------------------------------------
+## Use cases
+
+
+## Implementation
 
 ### Shell actors
 

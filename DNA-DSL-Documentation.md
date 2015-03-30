@@ -53,12 +53,32 @@ XXX Example - failout, re-discovery of intermediate collector
 
 ### Profiling
 
-Requirements 
+For maintaing a robust system performance, we track
+the performance of all actors and channels. This should allow us
+to assess exactly how performance is shaped by not only scheduling
+and resource allocation, but also performance of individual software
+and hardware components. For example, we might decide
+to change the scheduling with the goal of eliminating idle times,
+optimise kernels better or decide to run a kernel on more suitable
+computation hardware were available.
 
-Description
+However, in order to facilitate making informed decisions about such changes,
+it is not only important to collect raw performance numbers such as
+time spent or memory consumed. For understanding the performance of
+the whole system we need to put our measurements into context. This
+means that we should associate them from the ground up with the
+data flow structure of the program.
 
-Example
-
+Our approach is therefore to implement profiling as an integral
+service of the DNA runtime. The generated profile will automatically
+track the overall performance of the system, capturing timings of all
+involved actors and channels. Furthermore, wherever possible the data
+flow program should contribute extra information about its activity,
+such as number of floating point operations expected or
+amount of raw data transferred. In the end, we will use the key
+performance metrics derived from these values in order to visualise the
+whole system performance in a way that will hopefully allow for
+painless optimisation of the whole system.
 
 -------------------------------------------------------------------------------
 
@@ -252,6 +272,67 @@ selectMany
 And this one requests resources for group of actors. Also if you need to
 allocate resources for group of actors you should use `selectMany`.
 
+### Profiling
+
+To request profiling of a DNA program component, it simply has to be wrapped
+into a `profile` bracketing function:
+
+```.haskell
+  profile :: String
+          → [ProfileHint]
+          → DNA a
+          → DNA a
+```
+
+. For example, it is useful (TODO: to the
+point that it should *really* be automatic) to wrap actors in such a bracket
+function by default:
+
+```.haskell
+  ddpReadVector = actor $ \(fname, Slice off n) ->
+    profile "read vector" [] $ do
+      liftIO $ readData n off fname
+```
+
+The first argument to `profile` is a name, which will be used in profile analysis
+to refer to profiling data collected about the contained code. In the above
+example, this means that DNA would track the times at which the `read vector`
+actor was running, from which we could already derive basic statistics such
+as instance count and total time spent.
+
+The second parameter to `profile` allows us to customise this behaviour. The
+idea is that we provide "hints" to the DNA framework about what kind of work
+the contained code is doing. This will prompt the framework to track more
+specialised performance metrics, which will allow us to say a lot more about
+why the actor performance turned out as it was.
+
+This is especially useful if we can quantify our performance hints. In the 
+above example, we could add an I/O profiling hint:
+
+```.haskell
+    profile "read vector" [ iOHint{hintReadBytes = fromIntegral (n * 8)} ] $ do
+      liftIO $ readData n off fname
+```
+
+Which would tell the profiling subsystem that we expect to read `n*8`
+bytes from a file system in this actor. The effect of this will be
+that we will look at file system I/O of the code so we can compare
+it with the provided reference point. Furthermore, together with
+actor run time this allows us to easily derive performance metrics
+such as data trasfer rates.
+
+Perhaps more interestingly, we can also annotate actors with actual work loads:
+
+```.haskell
+    profile "compute sum" [ floatHint{hintDoubleOps = fromIntegral (2*n)} ] $
+      return $ (S.sum $ S.zipWith (*) va vb :: Double)
+```
+
+This documents `n*2` double floating point operations. Profiling will use
+hardware performance counters to check for how many floating point operations
+have actually been executed. In the end, this will allow the profiling tool
+to estimate how many floating point operations the program could execute
+per second (FLOP/s).
 
 -------------------------------------------------------------------------------
 ## Use cases

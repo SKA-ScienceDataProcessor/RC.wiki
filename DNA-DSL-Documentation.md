@@ -48,6 +48,7 @@ Here is example of distributed dot product. In this example we assume that
 template haskell.
 
 ```.haskell
+-- Calculate dot product of slice of full vector
 ddpProductSlice :: Actor Slice Double
 ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
     -- Calculate slice of full vector
@@ -69,6 +70,7 @@ ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
     vb <- duration "receive read"    $ await futVB
     return $ (S.sum $ S.zipWith (*) va vb :: Double)
 
+-- Calculate dot product of full vector
 ddpDotProduct :: Actor Int64 Double
 ddpDotProduct = actor $ \size -> do
     -- Chunk & send out

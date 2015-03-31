@@ -120,6 +120,11 @@ its result. This is failout model.
 To obtain failout semantics we simply need change `Normal` parameter in the call
 to `startGroup` to `Failout`.
 
+Another important technique is restarting failed process. We however lose
+current state of restarted process so any data whichС failed process accumulated
+is lost. Current design makes restart difficult so we only can restart
+`CollectActor`s
+
 XXX Example - re-discovery of intermediate collector
 
 
@@ -193,9 +198,9 @@ something else in process.
 ```.haskell
 collectActor
     :: (Serializable a, Serializable b, Serializable s)
-    ⇒ (s → a → DNA s)
-    → DNA s
-    → (s → DNA b)
+    ⇒ (s → a → IO s)
+    → IO s
+    → (s → IO b)
     → CollectActor a b
 
 ```
@@ -211,8 +216,8 @@ function which obtains actor's result from it state.
 
 ```.haskell
 mapper :: (Serializable a, Serializable b, Serializable s)
-       ⇒ (a → DNA s)
-       → (s → DNA (Maybe (s, b)))
+       ⇒ (a → IO s)
+       → (s → IO (Maybe (s, b)))
        → (Int → b → Int)
        → Mapper a b
 mapper = Mapper
@@ -599,8 +604,8 @@ to `Promise`
 
 
 ```.haskell
-gather  :: Serializable a ⇒ Group a → (b → a → b) → b → DNA b
-gatherM :: Serializable a ⇒ Group a → (b → a → DNA b) → b → DNA b
+gather  :: Serializable a ⇒ Group a → (b → a → b) → b → IO b
+gatherM :: Serializable a ⇒ Group a → (b → a → IO b) → b → IO b
 ```
 
 Obtains results from group of actors by folding results

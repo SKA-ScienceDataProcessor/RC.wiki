@@ -1,39 +1,62 @@
 
 ## Summary
 
-DNA is a data flow DSL aimed at expressing data movement and initiation of computational kernels for numerical calculations descriptively, using an "actor/channel" paradigm.  Like many current efforts is separates definition from execution strategy. It targets data intensive high performance computing applications and can be used with hierarchical cluster scheduling techniques. It has infrastructure for detailed profiling and can provides high availability and recovery for certain types of failures.
+DNA is a data flow DSL aimed at expressing data movement and initiation of
+computational kernels for numerical calculations descriptively, using an
+"actor/channel" paradigm.  Like many current efforts is separates definition
+from execution strategy. It targets data intensive high performance computing
+applications and can be used with hierarchical cluster scheduling techniques. It
+has infrastructure for detailed profiling and can provides high availability and
+recovery for certain types of failures.
 
-DNA is presently implemented as an embedded monadic DSL which is based using Cloud Haskell
+DNA is presently implemented as an embedded monadic DSL which is based using
+Cloud Haskell
 
-This document describes the structure of the language at a high level, then specifications and use cases of the primitives are described.  Examples are included at several points.
+This document describes the structure of the language at a high level, then
+specifications and use cases of the primitives are described.  Examples are
+included at several points.
 
 ## DNA - high level structure
 
 ### Definition of abstract data flow graphs in DNA
 
-DNA programs are composed of actors and channels. DNA provides means for defining an abstract data flow graph using programming language primitives. 
+DNA programs are composed of actors and channels. DNA provides means for
+defining an abstract data flow graph using programming language primitives.
 
-Actors are executed concurrently, don't share state and can only communicate using a restricted message passing scheme.
+Actors are executed concurrently, don't share state and can only communicate
+using a restricted message passing scheme.
 
-Actors can receive one or many (XXX parameters form an ordered list - do you mean the list can have more than one element or do mean a message can be sent more than once? I hope both.) input (XXX is this upon spawning?) parameters of the same type and produce one or set of results. They no knowledge from where input parameters come and
-where result will be sent.
+Actors can receive one or many input parameters of the same type and produce one
+or set of input. Whether it's one or several inputs/outputs determined by an
+actor. For example `Actor` receives exactly one input parameter and produces one
+result. Group of `Actor`s produces unordered set of values of same type. And
+`CollectActor` receives group of values and produces single result.  Actors have
+no knowledge from where input parameters come and where result will be sent.
 
-To form a data flow graph, Actors spawn child actors. They can send input parameters to
-child actors, receive (XXX any actor can receive) their results and join (XXX define this?) child actors. This means that
-results of one actor will be sent as input parameters to another one.
+To form a data flow graph, Actors spawn child actors. They can send their result
+to other child actors as their input parameters or to the parent process. And
+they can receive their inputs either from other children or from parent actor.
 No other ways of communication between actors exists.
 
-DNA offers 'groups' of actors. It's possible to start several actors which will do same thing except using different input parameters. Every actor in group has a rank from 0 to `N-1`. Conceptually a group of actors is treated as single actor which runs on several execution elements simultaneously.
+DNA offers 'groups' of actors. It's possible to start several actors which will
+do same thing except using different input parameters. Every actor in group has
+a rank from 0 to `N-1`. Conceptually a group of actors is treated as single
+actor which runs on several execution elements simultaneously.
 
 XXX Example - Dot product
 
+
 ### Scheduling data flow programs for execution.
 
-Scheduling, spawning generating a runtime data flow graph is handled separately. A central concept is the cluster architecture descriptor which describes resources available to the program.
+Scheduling, spawning generating a runtime data flow graph is handled
+separately. A central concept is the cluster architecture descriptor which
+describes resources available to the program.
 
-Following simple algorithm is used. A control actor starts each program.  This actor assigns to actor that will be running resources exclusively owned by that actor, which it can use to spawn child actors. When child finishes
-execution normally or abnormally its resources are returned to parent actor's
-pool of free resources and can be reused.
+Following simple algorithm is used. A control actor starts each program.  This
+actor assigns to actor that will be running resources exclusively owned by that
+actor, which it can use to spawn child actors. When child finishes execution
+normally or abnormally its resources are returned to parent actor's pool of free
+resources and can be reused.
 
 ### High Availability
 

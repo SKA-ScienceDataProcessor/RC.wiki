@@ -349,72 +349,8 @@ selectMany
 And this one requests resources for group of actors. Also if you need to
 allocate resources for group of actors you should use `selectMany`.
 
-### Profiling
-
-To request profiling of a DNA program component, it simply has to be wrapped
-into a `profile` bracketing function:
-
-```.haskell
-  profile :: String
-          → [ProfileHint]
-          → DNA a
-          → DNA a
-```
-
-. For example, it is useful (TODO: to the
-point that it should *really* be automatic) to wrap actors in such a bracket
-function by default:
-
-```.haskell
-  ddpReadVector = actor $ \(fname, Slice off n) ->
-    profile "read vector" [] $ do
-      liftIO $ readData n off fname
-```
-
-The first argument to `profile` is a name, which will be used in profile analysis
-to refer to profiling data collected about the contained code. In the above
-example, this means that DNA would track the times at which the `read vector`
-actor was running, from which we could already derive basic statistics such
-as instance count and total time spent.
-
-The second parameter to `profile` allows us to customise this behaviour. The
-idea is that we provide "hints" to the DNA framework about what kind of work
-the contained code is doing. This will prompt the framework to track more
-specialised performance metrics, which will allow us to say a lot more about
-why the actor performance turned out as it was.
-
-This is especially useful if we can quantify our performance hints. In the 
-above example, we could add an I/O profiling hint:
-
-```.haskell
-    profile "read vector" [ iOHint{hintReadBytes = fromIntegral (n * 8)} ] $ do
-      liftIO $ readData n off fname
-```
-
-Which would tell the profiling subsystem that we expect to read `n*8`
-bytes from a file system in this actor. The effect of this will be
-that we will look at file system I/O of the code so we can compare
-it with the provided reference point. Furthermore, together with
-actor run time this allows us to easily derive performance metrics
-such as data trasfer rates.
-
-Perhaps more interestingly, we can also annotate actors with actual work loads:
-
-```.haskell
-    profile "compute sum" [ floatHint{hintDoubleOps = fromIntegral (2*n)} ] $
-      return $ (S.sum $ S.zipWith (*) va vb :: Double)
-```
-
-This documents `n*2` double floating point operations. Profiling will use
-hardware performance counters to check for how many floating point operations
-have actually been executed. In the end, this will allow the profiling tool
-to estimate how many floating point operations the program could execute
-per second (FLOP/s).
 
 -------------------------------------------------------------------------------
-## Use cases
-
-
 ## Implementation
 
 ### Shell actors
@@ -616,3 +552,68 @@ Obtains results from group of actors by folding results
 delayGroup :: Serializable b ⇒ Shell a (Grp b) → DNA (Group b)
 ```
 Similar to `delay` but for group of actors.
+
+
+----------------------------------------------------------------
+
+### Profiling
+
+To request profiling of a DNA program component, it simply has to be wrapped
+into a `profile` bracketing function:
+
+```.haskell
+  profile :: String
+          → [ProfileHint]
+          → DNA a
+          → DNA a
+```
+
+. For example, it is useful (TODO: to the
+point that it should *really* be automatic) to wrap actors in such a bracket
+function by default:
+
+```.haskell
+  ddpReadVector = actor $ \(fname, Slice off n) ->
+    profile "read vector" [] $ do
+      liftIO $ readData n off fname
+```
+
+The first argument to `profile` is a name, which will be used in profile analysis
+to refer to profiling data collected about the contained code. In the above
+example, this means that DNA would track the times at which the `read vector`
+actor was running, from which we could already derive basic statistics such
+as instance count and total time spent.
+
+The second parameter to `profile` allows us to customise this behaviour. The
+idea is that we provide "hints" to the DNA framework about what kind of work
+the contained code is doing. This will prompt the framework to track more
+specialised performance metrics, which will allow us to say a lot more about
+why the actor performance turned out as it was.
+
+This is especially useful if we can quantify our performance hints. In the 
+above example, we could add an I/O profiling hint:
+
+```.haskell
+    profile "read vector" [ iOHint{hintReadBytes = fromIntegral (n * 8)} ] $ do
+      liftIO $ readData n off fname
+```
+
+Which would tell the profiling subsystem that we expect to read `n*8`
+bytes from a file system in this actor. The effect of this will be
+that we will look at file system I/O of the code so we can compare
+it with the provided reference point. Furthermore, together with
+actor run time this allows us to easily derive performance metrics
+such as data trasfer rates.
+
+Perhaps more interestingly, we can also annotate actors with actual work loads:
+
+```.haskell
+    profile "compute sum" [ floatHint{hintDoubleOps = fromIntegral (2*n)} ] $
+      return $ (S.sum $ S.zipWith (*) va vb :: Double)
+```
+
+This documents `n*2` double floating point operations. Profiling will use
+hardware performance counters to check for how many floating point operations
+have actually been executed. In the end, this will allow the profiling tool
+to estimate how many floating point operations the program could execute
+per second (FLOP/s).

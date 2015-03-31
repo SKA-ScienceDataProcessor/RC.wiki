@@ -43,7 +43,50 @@ do same thing except using different input parameters. Every actor in group has
 a rank from 0 to `N-1`. Conceptually a group of actors is treated as single
 actor which runs on several execution elements simultaneously.
 
-XXX Example - Dot product
+Here is example of distributed dot product. In this example we assume that
+`ddpComputeVector`, `ddpReadVector` and `splitSlice` are defined elsewhere and gloss over
+template haskell.
+
+```.haskell
+ddpProductSlice :: Actor Slice Double
+ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
+    -- Calculate slice of full vector
+    nProc <- groupSize -- Size of group of actors
+    rnk   <- rank      -- Rank of this actor in group
+    let slice = splitSlice fullSlice nProc rnk
+    -- Start local processes
+    resVA   <- select Local (N 0)
+    resVB   <- select Local (N 0)
+    shellVA <- startActor resVA $(mkStaticClosure 'ddpComputeVector)
+    shellVB <- startActor resVB $(mkStaticClosure 'ddpReadVector   )
+    -- Connect actors
+    sendParam slice              shellVA
+    sendParam (fname, Slice 0 n) shellVB
+    futVA <- delay Local shellVA
+    futVB <- delay Local shellVB
+    -- Obtain results from child actors
+    va <- duration "receive compute" $ await futVA
+    vb <- duration "receive read"    $ await futVB
+    return $ (S.sum $ S.zipWith (*) va vb :: Double)
+
+ddpDotProduct :: Actor Int64 Double
+ddpDotProduct = actor $ \size -> do
+    -- Chunk & send out
+    res   <- selectMany (Frac 1) (NNodes 1) [UseLocal]
+    shell <- startGroup res Normal $(mkStaticClosure 'ddpProductSlice)
+    sendParam (Slice 0 size) (broadcast shell)
+    -- Collect results
+    partials <- delayGroup shell
+    x <- gather partials (+) 0
+    return x
+
+main :: IO ()
+main = dnaRun rtable $ do
+    b <- eval ddpDotProduct (400*1000*1000)
+    liftIO $ print b
+  where
+    rtable = ...
+```
 
 
 ### Scheduling data flow programs for execution.
@@ -72,7 +115,11 @@ There's however special case where we can do something sensible. If single actor
 in large group fails in some cases we can ignore this failure and simply discard
 its result. This is failout model.
 
-XXX Example - failout, re-discovery of intermediate collector
+To obtain failout semantics we simply need change `Normal` parameter in the call
+to `startGroup` to `Failout`.
+
+XXX Example - re-discovery of intermediate collector
+
 
 ### Profiling
 

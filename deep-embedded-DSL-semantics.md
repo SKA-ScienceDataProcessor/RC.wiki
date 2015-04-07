@@ -2,8 +2,9 @@
 
 # DSL goal #
 
-Goal of DNA DSL as language is to concisely describe data movement in distributed computation
-and invocation of kernels. It should also allow describe strategies for recovery from faults.
+Goal of DNA DSL as language is to concisely describe data movement in
+distributed computation and invocation of computation kernels. It should also
+allow describe strategies for recovery from faults. 
 
 As an execution environment it should provide XXX
 
@@ -11,7 +12,7 @@ As an execution environment it should provide XXX
 
 # DSL description #
 
-Building blocks of DSL are kernels, actors and channels.
+Building blocks of DSL are kernels, actors, channels, and values.
 
   * Computation kernels. All local computations are done by kernels. They're
     either functions which take single parameter and produce single output value
@@ -25,9 +26,15 @@ Building blocks of DSL are kernels, actors and channels.
   * Channels. They describe how data should be moved between actors. Channels
     are essential ingredient of DNA but not described here yet.
 
-  * Values. They refer to values produced by either kernels or actors. They're
-    not tied to the actor. For example value produced by group of actor is
-    scattered 
+All values inside DSL are represented by opaque data types which are produced by
+actors/kernels and could be passed as parameters to them. It's not possible to
+inspect them or do anything but pass to another actor/kernel or use as result of
+actor's computation. It should possible to add packing/unpacking values to/from
+tuples but it's not covered here.
+
+It's also important to notice that variable doesn't say anything about where
+data referred by the variable is located. It could reside on remote node or even
+on several nodes in case of value produced by group of actors.
 
 Here is example of distributed dot product:
 
@@ -46,11 +53,14 @@ ddpWorker :: Actor (Int,Int) Double
 ddpWorker = actor $ \slice -> do
   -- Generate temporary file (we skip cleanup here)
   -- This function executed synchronously. 
-  fname <- call (static kernMakeTempFile) slice
+  fname <- ann [ioIntensive]
+         $ call (static kernMakeTempFile) slice
   -- Now we generate vectors for calculating dot product.
   -- These kernels are executed concurrently
-  va <- async (static kernGenerate) slice
-  vb <- async (static kernReadFile) fname
+  va <- ann [cpuIntensive]
+      $ async (static kernGenerate) slice
+  vb <- ann [ioIntensive]
+      $ async (static kernReadFile) fname
   -- Now calculate dot product
   call (static kernDotProduct) (va,vb)
 
@@ -58,66 +68,90 @@ ddpWorker = actor $ \slice -> do
 ddp :: Actor Int Double
 ddp = actor $ \size -> do
   partials <- spawnGroup (static ddpWorker) (scatter size)
-  res      <- spawnCollector (static ddpSummator) (scatter size)
+  res      <- ann [cheap]
+            $ spawnCollector (static ddpSummator) (scatter size)
   call print res
 ```
 
 Syntactically programs looks like an imperative program. Furthermore there's
 little distinction between local kernels and remote actors from language point
-of view.
+of view. They both produce take values as parameters and produce new values.
 
 This is intentional. Dataflow graph between actors is defined implicitly and
 implementation is free to make semantically preserving changes to it. For
 example implementation can merge two actors to avoid transferring data between
 them. 
 
-Since actors have no access to inner structure of its children they're black box
-and neither we can reach grandchildren actors nor they can reach back. So data
-could be transferred either between sibling actors or between parent and child.
+Fact that actors are treated as black boxes which take data as input and produce
+some output (very similar to function) have important consequences for dataflow
+graph. Since actor don't have access to their grandchildren nor grandchildren
+know anything about grandparents they cannot communicate. So data could be only
+transferred between sibling actors and between parent and child in both directions.
 
-For needs of scheduling we need to add annotation to kernels which will tell how
-much resources this kernel need. There's no need to add such annotations for
-actor since they could be inferred from actor.
+Another important feature is scheduler hints. We can add annotations to the
+kernels which say how much resource does it need. In example above it's
+accomplished with `ann` function. Also note that we don't 
+
+It should be also noted that all kernels and actors are used as `Static`
+values. It's required to be able to serialize functions and IO action.
 
 
 
 ## Fault tolerance ##
 
-By default actor failures are handled in following way
+We must account for the fact that every actor could fail either because of
+programming error or because of hardware failure. First of all we must be sure
+that neither such failures go undetected nor program will deadlock because of
+them. Cloud Haskell allow to monitor for such failures.
+
+Default behavior in case of actor failure is:
 
   * If actor crashes all child actors terminated immediately. 
   * Actors that depend on output of actor are terminated. It may include parent
     process
 
-This is only thing we can do in general case since crashed actor will not
-produce data which is needed for other actor to make progress. They're stuck
-forever and we have to terminate them.
+Former is needed because children of failed actor cannot communicate with anyone
+anymore. Latter is require to avoid deadlock.
 
-In some cases we can recover from errors. For example sometimes we cat tolerate
-that not all values in group will be delivered 
+In some cases we can recover from errors. For example sometimes we can tolerate
+that not all values in group will be delivered. In this case we can drop one
+actor from group and continue. This is failout model. 
 
 For some actors it's possible to restart them while leaving children
-running. For example we can restart `ddp` in example above.
-
+running. For example we can restart `ddp` in example above if it didn't finish
+collection of results if we can lose some of data.
 
 
 
 # Cloud haskell implementation #
 
-Execution of program could be separated into following stages
+Description of DSL's semantics above doesn't say anything about
+implementation. And this gives us a lot of freedom. Execution of DNA program
+could be separated into following stages
 
 1. Separate monadic program into explicit dataflow graph for actors and program
-   for local computations. 
+   for local computations and how data is transferred between local actor and
+   remote actor. This is done recursively starting from main actor and all
+   referenced actors. This is required for next step.
 
-2. Scheduling of DNA program. We need to allocate nodes for actors to run. Note
-   that it's possible to have serializable DNA program after step 1 or 2. So we
-   can send such program to remote node.
+2. Scheduling of DNA program. By this point we know structure of program and
+   need allocate resources for execution. This step is quite complicated and a
+   lot of algorithmic cleverness is possible.
 
-3. Running scheduled program.
+3. Running scheduled program. Here we need to monitor execution of program and
+   recover from faults
+
+It should be also noted that after step 1 or 2 we can get representation of
+program which could be serialized and sent to remote for execution. 
+
+
+XXX How actors are represented and how they are monitored
 
 
 
-# DSL implementation #
+## Monadic DSL implementation ##
 
 DSL could be implemented as operational monad which allows to observe structure
 of program without actually running it. 
+
+## Intermediate representation  ##

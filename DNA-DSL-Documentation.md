@@ -2,19 +2,18 @@
 ## Summary
 
 DNA is a data flow DSL aimed at expressing data movement and initiation of
-computational kernels for numerical calculations descriptively, using an
-"actor/channel" paradigm.  Like many current efforts is separates definition
-from execution strategy. It targets data intensive high performance computing
-applications and can be used with hierarchical cluster scheduling techniques. It
-has infrastructure for detailed profiling and can provides high availability and
+computational kernels for numerical calculations. We use the "actor/channel"
+paradigm, which allows for a descriptive approach that separates definition
+from execution strategy. Our target is data intensive high performance computing
+applications that employ hierarchical cluster scheduling techniques. Furthermore,
+we provide infrastructure for detailed profiling and high availability, allowing
 recovery for certain types of failures.
 
-DNA is presently implemented as an embedded monadic DSL which is based using
-Cloud Haskell
-
-This document describes the structure of the language at a high level, then
-specifications and use cases of the primitives are described.  Examples are
-included at several points.
+DNA is presently implemented as an embedded monadic DSL on top of the 
+well-established distributed programming framework "Cloud Haskell".
+This document describes the structure of the language at a high level,
+followed by detailed specifications and use cases for the introduced
+primitives. We will give examples at several points.
 
 ## DNA - high level structure
 
@@ -26,26 +25,28 @@ defining an abstract data flow graph using programming language primitives.
 Actors are executed concurrently, don't share state and can only communicate
 using a restricted message passing scheme.
 
-Actors can receive one or many input parameters of the same type and produce one
-or set of input. Whether it's one or several inputs/outputs determined by an
-actor. For example `Actor` receives exactly one input parameter and produces one
-result. Group of `Actor`s produces unordered set of values of same type. And
-`CollectActor` receives group of values and produces single result.  Actors have
-no knowledge from where input parameters come and where result will be sent.
+Every actor can receive either one or many inputs of the same type and produce
+either one or multiple outputs. This depends on the type of the actor: For example,
+a single `Actor` will only ever accept one input parameter and produce one
+result. On the other hand, a group of `Actor`s will produce an unordered set of
+values of same type. Finally, a `CollectActor` receives a group of values 
+while producing a single result. In general, actors have no knowledge where 
+their input parameters come from or where result will be sent, these connections
+will be made from the outside.
 
-To form a data flow graph, Actors spawn child actors. They can send their result
-to other child actors as their input parameters or to the parent process. And
-they can receive their inputs either from other children or from parent actor.
-No other ways of communication between actors exists.
+Actors are spawned hierarchically, so every actor but the first will be created
+by a parent actor. Communication is forced to flow along these hierarchies:
+Both inputs and results can only be sent to and received from either the parent
+actor or sibling actors on the same level.
 
-DNA offers 'groups' of actors. It's possible to start several actors which will
-do same thing except using different input parameters. Every actor in group has
-a rank from 0 to `N-1`. Conceptually a group of actors is treated as single
-actor which runs on several execution elements simultaneously.
+Furthermore, DNA offers the possibility to spawn 'groups' of actors. Every actor
+in a group will run the same code, but using different input parameters. To
+distinguish actors in a group, they get assigned ranks from  0 to `N-1`.
+Conceptually,  a group of actors is treated as single actor which runs on
+several execution elements simultaneously.
 
-Here is example of distributed dot product. In this example we assume that
-`ddpComputeVector`, `ddpReadVector` and `splitSlice` are defined elsewhere and gloss over
-template haskell.
+To illustrate this, here is example of distributed dot product. We assume that
+`ddpComputeVector`, `ddpReadVector` and `splitSlice` are already defined:
 
 ```.haskell
 -- Calculate dot product of slice of full vector
@@ -90,40 +91,56 @@ main = dnaRun rtable $ do
     rtable = ...
 ```
 
+This generates an actor tree of the following shape:
+
+```
+         ddpDotProduct
+               | 
+        ddpProductSlice
+        /             \
+ddpComputeVector  ddpReadVector
+```
+
+Here `ddpDotProduct` is a single actor, which takes exactly one parameter
+`size` and produces exactly the sum as its output. On the other hand,
+`ddpProductSlice` is an actor group, which sums up a portion of the full
+dot-product. Finally, `ddpComputeVector` and `ddpReadVector` are two
+child actor groups (TODO: correct?), which for our example are supposed
+to generate or read the requested vector slice from the hard desk,
+respectively.
 
 ### Scheduling data flow programs for execution.
 
-Scheduling, spawning generating a runtime data flow graph is handled
-separately. A central concept is the cluster architecture descriptor which
-describes resources available to the program.
+Scheduling, spawning and generation of the runtime data flow graph are handled
+separately. The starting point for scheduling is the cluster architecture
+descriptor, which describes the resources available to the program.
 
-Following simple algorithm is used. A control actor starts each program.  This
-actor assigns to actor that will be running resources exclusively owned by that
-actor, which it can use to spawn child actors. When child finishes execution
-normally or abnormally its resources are returned to parent actor's pool of free
-resources and can be reused.
+For DNA, we are using the following simple algorithm: First a control actor
+starts the program.  This actor will be assigned exclusively all resources
+available to the program, which it can then in turn allocate to it spawn child
+actors. When a child actor finishes execution (either normally or abnormally),
+its resources are returned to parent actor's resource pool and can be reused.
 
 ### High Availability
 
-We must account for the fact that every actor could fail either because of
-programming error or because of hardware failure. Such failures must be
-detected. In general case we cannot do anything sensible and so we have to
-simply propagate error to actors which depends on failed actor. Also when actor
-crashes for any reason all child processes as terminated as well. This approach
-is obviously problematic for achieving fault tolerance since we always have
-single point of failure.
+We must account for the fact that every actor could fail at any point. This could
+not only happen because of hardware failures, but also due to programming errors.
+In order to maintain the liveness of the data flow network, we must detect such
+failures, no matter the concrete reason. In the worst case, our only choice is to
+simply terminate all child processes and propagate the error to actors which depend
+on the failed actor. This approach is obviously problematic for achieving
+fault tolerance since we always have a single point of failure.
 
-There's however special case where we can do something sensible. If single actor
-in large group fails in some cases we can ignore this failure and simply discard
-its result. This is failout model.
+To improve stability, we need to make use of special cases. For example, let us
+assume that a single actor instance in large group fails. Then in some case it
+makes sense to simply ignore the failure and discard the partial result. This
+is the "failout" model. To use these semantics in the DNA program, all we
+need to do is to change the parameter to `startGroup` from `Normal` to `Failout`.
 
-To obtain failout semantics we simply need change `Normal` parameter in the call
-to `startGroup` to `Failout`.
-
-Another important technique is restarting failed process. We however lose
-current state of restarted process so any data whichС failed process accumulated
-is lost. Current design makes restart difficult so we only can restart
-`CollectActor`s
+Another important recovery technique is restarting failed processes. This
+obviously loses the current state of the restarted process, so any accumulated
+data is lost. In the current design, we only support this approach
+for `CollectActor`s.
 
 XXX Example - re-discovery of intermediate collector
 

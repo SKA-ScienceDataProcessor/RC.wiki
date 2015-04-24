@@ -178,24 +178,20 @@ painless optimisation of the whole system.
 
 ## Specification
 
-All public API is exported from `DNA` module.
-
+At this point, we should have a general idea of how programs written with the
+DNA framework work. This section serves as a documentation of the DNA API.
 
 ### Actor definition
 
-Data types which describe actors could be divided in two groups. First is data
-types which describe what actor do and another one is handle for running
-actor. Latter is described in another section.
+As was mentioned in the design section, there are multiple types of actors,
+depending on their communication behaviour. However, all actors have exactly two
+type parameters: The first is type of their input messages and the second
+gives the type of its output message(s).
 
-We have following data types for actors with different behavior. All have two
-type parameters. First is type of input messages and second is type of output
-message. Every actor have corresponding smart constructor which is only way to
-create instance of data type.
+To create an actor, we can use one of the following "smart constructors":
 
-All data types and smart constructors for actors are listed below:
-
- * `Actor` — This is simplest actor. It receives single value and produces
- single value. Corresponding smart constructor is
+ * `Actor` — This is the simplest kind of actor. It receives exactly one
+   parameter value  produces a single output value.
 
 ```.haskell
 actor :: (Serializable a, Serializable b)
@@ -203,14 +199,16 @@ actor :: (Serializable a, Serializable b)
       → Actor a b
 ```
 
-As it could be seen from type signature of `actor` it's just an effectful
-function which receives parameter and computes another value possibly doing
-something else in process.
+As the type signature shows, an `Actor` is constructed from a function that
+takes a parameter `a` and returns a result `b`. The `DNA` monad allows the
+actor to take further actions, such as spawning other actors or starting
+data transfers.
 
-
- * `CollectActor` — This one receive group of messages and produces single
-   message. It's just a fold which allows to produce aggregate value from
-   unordered set of messages.
+ * `CollectActor` — In contrast to a simple `Actor`, this one can receive a
+   group of messages. However, it will still produce just a singular
+   message. In functional programming terms, this actor corresponds to a
+   `fold`, which reduces an unordered set of messages into an aggregate
+   output value.
 
 ```.haskell
 collectActor
@@ -222,13 +220,16 @@ collectActor
 
 ```
 
-This is more complicated function. It takes three parameters. First is step
-function. It takes current state, incoming message and produces new actor's
-state. It's invoked when next message arrives. Second parameter allows to obtain
-initial actor's state. It's invoked once at actor's start. Last parameter is
-function which obtains actor's result from it state.
+Similar to a `fold`, a `CollectorActor` is defined in terms of an
+internal state which gets updated for every message received. The
+first parameter specifies the stepper function, which performs this
+update for a state of type `s`. The second parameter
+explains how to start the iteration by constructing the initial state,
+and the last parameter handles terminating the iteration by producing
+the final result from the last state.
 
- * `Mapper` - this actor receives single input messages and generates set of
+ * `Mapper` - actors of this type are the counter-part to `CollectActor`:
+   They receive a single input message, but generate a set of
    output messages.
 
 ```.haskell
@@ -240,14 +241,18 @@ mapper :: (Serializable a, Serializable b, Serializable s)
 mapper = Mapper
 ```
 
-First parameter converts input value to the internal state. Second one produces
-output value and new state given old one. Last one select where to send result
-value. It's function which takes total number of possible destinations, output
-value and produces index of destination to which result will be sent.
+Just like a `CollectActor`, a `Mapper` uses an internal state in order to
+produce multiple values. However, the structure is mirrored: Now the first
+parameter is a function that constructs the internal state from the
+input value. Along the same lines, the stepper function now iteratively
+produces an arbitrary number of outputs, updating the state every time.
+The third parameter governs data distribution: Given a total number of
+possible destinations and an output value, it specifies the index
+of the destination to which it will be sent.
 
+(TODO: Why not `Int → s → IO (Maybe (Int, s, b))` then?)
 
-
-#### DNA functions
+### DNA
 
 Following functions do not fit into categories below and thus are listed here:
 

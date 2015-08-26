@@ -3,6 +3,7 @@
     background:red !important;
   }
 </style>
+<div>test</div>
 <div id="package-header"><ul class="links" id="page-menu"><li><a href="index.html">Contents</a></li><li><a href="doc-index.html">Index</a></li></ul><p class="caption">dna-ms4-0.1: DSL constructions for radio astronomy imaging with a focus on data movement and optimization</p></div><div id="content"><div id="module-header"><table class="info"><tr><th>Safe Haskell</th><td>None</td></tr><tr><th>Language</th><td>Haskell2010</td></tr></table><p class="caption">DNA</p></div><div id="table-of-contents"><p class="caption">Contents</p><ul><li><a href="#g:1">DNA monad</a></li><li><a href="#g:2">Kernels</a></li><li><a href="#g:3">Actors</a></li><li><a href="#g:4">Spawning</a><ul><li><a href="#g:5">Eval</a></li><li><a href="#g:6">Spawn parameters</a></li><li><a href="#g:7">Resources</a></li><li><a href="#g:8">Function to spawn new actors</a></li><li><a href="#g:9">Shell</a></li></ul></li><li><a href="#g:10">Connecting actors</a></li><li><a href="#g:11">Promises</a></li><li><a href="#g:12">Reexports</a></li></ul></div><div id="description"><p class="caption">Description</p><div class="doc"><p>DNA programs are composed of actors and channels. DNA provides means for
  defining an abstract data flow graph using programming language primitives.</p><p>Actors are executed concurrently, don't share state and can only communicate
  using a restricted message passing scheme.</p><p>Every actor can receive either one or many inputs of the same type and produce

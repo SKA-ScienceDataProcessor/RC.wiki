@@ -973,13 +973,13 @@ succActor = actor $ \i -&gt; return (i+1)
       (<code>s</code> above) is same as type of resulting value (<code>Double</code>) but this isn't necessary. It
       also doesn't do any IO.</p>
 
-````.haskell
+````````
 sumActor :: CollectorActor Double Double
 sumActor = collectActor
     (\sum a -&gt; return (sum + a))
     (return 0)
     (\sum -&gt; return sum)
-````
+```````
 
     </div>
   </div>

@@ -1,3 +1,11 @@
+````````
+sumActor :: CollectorActor Double Double
+sumActor = collectActor
+    (\sum a -&gt; return (sum + a))
+    (return 0)
+    (\sum -&gt; return sum)
+```````
+
 <div id="description">
   <p class="caption">Description</p>
 
@@ -980,7 +988,7 @@ sumActor = collectActor
     (return 0)
     (\sum -&gt; return sum)
 ```````
-
+ 
     </div>
   </div>
 

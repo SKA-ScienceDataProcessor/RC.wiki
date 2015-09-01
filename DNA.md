@@ -46,7 +46,7 @@ To illustrate this, here is example of distributed dot product. We assume that
 
 
 
-````
+````.haskell
 -- Calculate dot product of slice of full vector
 ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
    -- Calculate offsets
@@ -55,8 +55,10 @@ ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
    -- First we need to generate files on tmpfs
    fname <- duration "generate" $ eval ddpGenerateVector n
    -- Start local processes
-   shellVA <- startActor (N 0) $ useLocal >> return $(mkStaticClosure 'ddpComputeVector)
-   shellVB <- startActor (N 0) $ useLocal >> return $(mkStaticClosure 'ddpReadVector)
+   shellVA <- startActor (N 0) $
+       useLocal >> return $(mkStaticClosure 'ddpComputeVector)
+   shellVB <- startActor (N 0) $
+       useLocal >> return $(mkStaticClosure 'ddpReadVector)
    -- Connect actors
    sendParam slice              shellVA
    sendParam (fname, Slice 0 n) shellVB
@@ -90,7 +92,7 @@ This generates an actor tree of the following shape:
 
 
 
-````
+````.haskell
         ddpDotProduct
               |
        ddpProductSlice
@@ -143,7 +145,7 @@ To improve stability, we need to make use of special cases. For
 
 
 
-````
+````.haskell
     ...
     shell <- startGroup (Frac 1) (NNodes 1) $ do
         useLocal

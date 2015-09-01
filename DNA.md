@@ -39,42 +39,42 @@ To illustrate this, here is example of distributed dot product. We assume that
 
 ````.haskell
 -- Calculate dot product of slice of full vector
-ddpProductSlice = actor $ \(fullSlice) -&gt; duration "vector slice" $ do
+ddpProductSlice = actor $ \(fullSlice) -> duration "vector slice" $ do
  -- Calculate offsets
- slices &lt;- scatterSlice &lt;$&gt; groupSize
- slice  &lt;- (slices !!)  &lt;$&gt; rank
+ slices <- scatterSlice <$> groupSize
+ slice  <- (slices !!)  <$> rank
  -- First we need to generate files on tmpfs
- fname &lt;- duration "generate" $ eval ddpGenerateVector n
+ fname <- duration "generate" $ eval ddpGenerateVector n
  -- Start local processes
- shellVA &lt;- startActor (N 0) $ useLocal &gt;&gt; return $(mkStaticClosure 'ddpComputeVector)
- shellVB &lt;- startActor (N 0) $ useLocal &gt;&gt; return $(mkStaticClosure 'ddpReadVector)
+ shellVA <- startActor (N 0) $ useLocal >> return $(mkStaticClosure 'ddpComputeVector)
+ shellVB <- startActor (N 0) $ useLocal >> return $(mkStaticClosure 'ddpReadVector)
  -- Connect actors
  sendParam slice              shellVA
  sendParam (fname, Slice 0 n) shellVB
- futVA &lt;- delay Local shellVA
- futVB &lt;- delay Local shellVB
+ futVA <- delay Local shellVA
+ futVB <- delay Local shellVB
  -- Await results
- va &lt;- duration "receive compute" $ await futVA
- vb &lt;- duration "receive read"    $ await futVB
+ va <- duration "receive compute" $ await futVA
+ vb <- duration "receive read"    $ await futVB
  -- Clean up, compute sum
  kernel "compute sum" [FloatHint 0 (2 * fromIntegral n)] $
  return (S.sum $ S.zipWith (*) va vb :: Double)
 
 -- Calculate dot product of full vector
 ddpDotProduct :: Actor Int64 Double
-ddpDotProduct = actor $ \size -&gt; do
+ddpDotProduct = actor $ \size -> do
     -- Chunk &amp; send out
-    shell &lt;- startGroup (Frac 1) (NNodes 1) $ do
+    shell <- startGroup (Frac 1) (NNodes 1) $ do
     useLocal
     return $(mkStaticClosure 'ddpProductSlice)
     broadcast (Slice 0 size) shell
     -- Collect results
-    partials &lt;- delayGroup shell
+    partials <- delayGroup shell
     duration "collecting vectors" $ gather partials (+) 0
 
 main :: IO ()
 main = dnaRun (...) $ d
-  liftIO . print =&lt;&lt;  eval ddpDotProduct (400*1000*1000)
+  liftIO . print =<<  eval ddpDotProduct (400*1000*1000)
 ````
 
 This generates an actor tree of the following shape:

@@ -972,13 +972,13 @@ succActor = actor $ \i -&gt; return (i+1)
       <p>In this example actor sums its parameters. It's very simple actor. In this case type of accumulator
       (<code>s</code> above) is same as type of resulting value (<code>Double</code>) but this isn't necessary. It
       also doesn't do any IO.</p>
-      <pre>
+      <code>
 sumActor :: CollectorActor Double Double
 sumActor = collectActor
 (\sum a -&gt; return (sum + a))
 (return 0)
 (\sum -&gt; return sum)
-</pre>
+</code>
     </div>
   </div>
 

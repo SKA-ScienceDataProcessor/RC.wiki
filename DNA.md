@@ -191,3 +191,6 @@ Our approach is therefore to implement profiling as an integral
  whole system performance in a way that will hopefully allow for
  painless optimisation of the whole system.
 
+# API documnetation
+
+Full API documentation in PDF form is available [here](https://github.com/SKA-ScienceDataProcessor/RC/wiki/DNA-haddock.pdf)

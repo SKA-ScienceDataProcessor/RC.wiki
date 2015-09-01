@@ -36,7 +36,8 @@ several execution elements simultaneously.
 
 To illustrate this, here is example of distributed dot product. We assume that
 <code>ddpComputeVector</code>, <code>ddpReadVector</code> and <code>splitSlice</code> are already defined:
-<pre>
+
+````.haskell
 -- Calculate dot product of slice of full vector
 ddpProductSlice = actor $ \(fullSlice) -&gt; duration "vector slice" $ do
  -- Calculate offsets
@@ -74,7 +75,7 @@ ddpDotProduct = actor $ \size -&gt; do
 main :: IO ()
 main = dnaRun (...) $ d
   liftIO . print =&lt;&lt;  eval ddpDotProduct (400*1000*1000)
-</pre>
+````
 
 This generates an actor tree of the following shape:
 <pre>
